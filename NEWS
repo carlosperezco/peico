@@ -1,0 +1,26 @@
+Summary of important user-visible changes for peico 0.1.0:
+-------------------------------------------------------------------
+
+ ** First release.
+
+ ** Block diagram editor (peico) built with Octave's own graphics:
+    drag and drop blocks, connect ports, edit parameters, zoom and pan.
+    Interface in English, Spanish and Italian (peico_lang).
+
+ ** C++ simulation engine with no external libraries:
+    - continuous, discrete and hybrid (multi-rate) systems;
+    - vector signals with automatic width inference and dimension checks;
+    - algebraic loop detection with the blocks of the loop in the message;
+    - solvers: rk45 (Dormand-Prince) and rk23 (Bogacki-Shampine) with
+      variable step, rk4, heun and euler with fixed step, discrete.
+
+ ** Block libraries: sources, math and routing, continuous, discrete,
+    sinks (To Workspace, To Plot), control (PID, discrete PID,
+    Luenberger observer, state feedback, lead-lag), electronics (RC, RLC,
+    DC motor, inverting amplifier) and user (Octave function).
+    New libraries are discovered automatically (peico_lib_*.m).
+
+ ** Scripting API: peico_model_new, peico_model_add, peico_model_connect,
+    peico_sim, peico_check, peico_save, peico_load.
+
+ ** Examples: peico_example ("pid"), peico_example ("observer").

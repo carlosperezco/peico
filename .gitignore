@@ -1,0 +1,10 @@
+*.o
+*.oct
+*.mex
+src/test_engine
+src/test_engine.exe
+*.tar.gz
+octave-workspace
+
+# local folder created by the Claude desktop app (not part of the project)
+Claude outputs/

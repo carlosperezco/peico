@@ -1,0 +1,44 @@
+# Peico - continuous integration
+# Runs on every push / pull request:
+#   1. the standalone tests of the C++ engine (no Octave);
+#   2. "pkg install" + all built-in tests on several Octave versions,
+#      using the official Docker images of GNU Octave.
+# If an image tag does not exist anymore, change it to one listed at
+# https://hub.docker.com/r/gnuoctave/octave/tags
+
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Engine tests (C++ only)
+        run: make -C src test-engine
+
+  octave:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        octave: ["7.4.0", "8.4.0", "9.2.0"]
+    container:
+      image: gnuoctave/octave:${{ matrix.octave }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the package archive
+        run: |
+          mkdir -p /tmp/pkg/peico
+          cp -r DESCRIPTION COPYING NEWS INDEX README.md inst src doc /tmp/pkg/peico/
+          rm -f /tmp/pkg/peico/src/test_engine /tmp/pkg/peico/src/*.oct /tmp/pkg/peico/src/*.o
+          tar -czf /tmp/peico.tar.gz -C /tmp/pkg peico
+      - name: Install and run the tests
+        run: >
+          octave --no-gui --no-window-system --eval
+          'pkg install -verbose /tmp/peico.tar.gz; pkg load peico;
+          run ("tools/peico_run_tests.m")'

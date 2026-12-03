@@ -1,0 +1,16 @@
+Name: peico
+Version: 0.1.0
+Date: 2026-12-01
+Author: Carlos N. Perez M. (DonatellaTech)
+Maintainer: Carlos N. Perez M. (DonatellaTech)
+Title: Peico - Dynamic Systems Simulator
+Description: Graphical block diagram editor and fast C++ engine to simulate
+ continuous, discrete and hybrid dynamic systems in the time domain.
+ Modular block libraries (sources, math, continuous, discrete, sinks,
+ control, electronics, user functions), vector signals, dimension and
+ algebraic loop checks, fixed and variable step solvers. Interface in
+ English, Spanish and Italian.
+Categories: Simulation, Control
+Depends: octave (>= 7.1.0)
+License: MIT
+Url: https://github.com/carlosperezco/peico
