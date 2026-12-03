@@ -23,11 +23,11 @@ links:
     url: "https://github.com/carlosperezco/peico/issues"
 maintainers:
   - name: "Carlos N. Perez M."
-    contact:
+    contact: "carlos.perez_co@yahoo.com"
 versions:
   - id: "0.1.0"
-    date: "2026-12-01"
-    sha256: "PUT-THE-SHA256-OF-THE-GITHUB-RELEASE-ARCHIVE-HERE"
+    date: "2026-12-03"
+    sha256: "d5771cabf237fdad4174740c7763bcb40064b99ae54b2c31982e47e7f84b1f10"
     url: "https://github.com/carlosperezco/peico/archive/refs/tags/0.1.0.tar.gz"
     depends:
       - "octave (>= 7.1.0)"

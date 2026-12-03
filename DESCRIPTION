@@ -1,8 +1,8 @@
 Name: peico
 Version: 0.1.0
-Date: 2026-12-01
-Author: Carlos N. Perez M. (DonatellaTech)
-Maintainer: Carlos N. Perez M. (DonatellaTech)
+Date: 2026-12-03
+Author: Carlos N. Perez M. (DonatellaTech) <carlos.perez_co@yahoo.com>
+Maintainer: Carlos N. Perez M. (DonatellaTech) <carlos.perez_co@yahoo.com>
 Title: Peico - Dynamic Systems Simulator
 Description: Graphical block diagram editor and fast C++ engine to simulate
  continuous, discrete and hybrid dynamic systems in the time domain.
