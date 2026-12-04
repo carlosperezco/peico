@@ -8,3 +8,6 @@ octave-workspace
 
 # local folder created by the Claude desktop app (not part of the project)
 Claude outputs/
+
+# website (published separately at donatellatech.com/Peico)
+web/
