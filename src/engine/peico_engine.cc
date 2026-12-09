@@ -75,7 +75,7 @@ namespace peico
 
   Sim::Sim ()
     : nb (0), blocks (0), order (0), nsig (0), sig (0), nx (0), X (0),
-      DX (0), has_discrete (0), tnow (0), failed (0), ext (0), extctx (0),
+      DX (0), has_discrete (0), tnow (0), major (1), failed (0), ext (0), extctx (0),
       poll (0), pollctx (0), mem (0), nmem (0), capmem (0)
   {
     err[0] = 0;
@@ -482,7 +482,9 @@ namespace peico
         Block *b = &blocks[i];
         if (b->k->flags & KF_RECORD)
           {
-            b->rec.w = b->nin > 0 ? b->in_w[0] : 0;
+            b->rec.w = 0;
+            for (int k = 0; k < b->nin; k++)
+              b->rec.w += b->in_w[k];
             b->rec.decim = (b->nip > 0 && b->ip[0] > 1) ? b->ip[0] : 1;
           }
         if (b->k->init)
@@ -550,7 +552,7 @@ namespace peico
 
   void Sim::outputs (double t, int major)
   {
-    (void) major;
+    this->major = major;
     tnow = t;
     for (int j = 0; j < nb; j++)
       {
@@ -604,7 +606,12 @@ namespace peico
         r->cap = nc;
       }
     r->t[r->n] = t;
-    memcpy (r->y + r->n * r->w, b->u[0], sizeof (double) * r->w);
+    double *dst = r->y + r->n * r->w;
+    for (int k = 0; k < b->nin; k++)
+      {
+        memcpy (dst, b->u[k], sizeof (double) * b->in_w[k]);
+        dst += b->in_w[k];
+      }
     r->n++;
     return 0;
   }
@@ -729,7 +736,7 @@ namespace peico
           {
             for (long j = 0; j < n; j++)
               Xt[j] = Xn[j] + hh * K1[j];
-            eval_f (this, t + hh, Xt, K2);
+            eval_f (this, t1, Xt, K2);
             for (long j = 0; j < n; j++)
               X[j] = Xn[j] + 0.5 * hh * (K1[j] + K2[j]);
           }
@@ -743,7 +750,7 @@ namespace peico
             eval_f (this, t + 0.5 * hh, Xt, K3);
             for (long j = 0; j < n; j++)
               Xt[j] = Xn[j] + hh * K3[j];
-            eval_f (this, t + hh, Xt, K4);
+            eval_f (this, t1, Xt, K4);
             for (long j = 0; j < n; j++)
               X[j] = Xn[j] + hh / 6.0 * (K1[j] + 2 * K2[j] + 2 * K3[j] + K4[j]);
           }
@@ -923,7 +930,11 @@ namespace peico
                       acc += T.a[st][m] * K[m][j];
                     Xt[j] = Xn[j] + hs * acc;
                   }
-                eval_f (this, t + T.c[st] * hs, Xt, K[st]);
+                /* the last stages of a step that ends at an event are
+                   evaluated exactly at the event time               */
+                double ts = (T.c[st] == 1.0 && hit_event) ? tev
+                                                          : t + T.c[st] * hs;
+                eval_f (this, ts, Xt, K[st]);
                 if (failed) return -1;
               }
             /* new solution and error estimate */

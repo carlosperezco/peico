@@ -111,7 +111,7 @@ the editor. You can distribute it as your own Octave package that depends on
 | `zoh` | | | needs `Ts` |
 | `dtf`, `dss`, `dpid` | as `tf`, `ss`, `pid` | | need `Ts` |
 | `dintegrator` | `[K, x0]` | | needs `Ts` |
-| `toworkspace`, `toplot` | | `[decimation]` | record their input |
+| `toworkspace`, `toplot` | | `[decimation]` | record their input (`toplot`: several inputs, side by side) |
 | `terminator` | | | |
 | `octfcn` | `[out width, feedthrough]` | | with `fcn` |
 
@@ -160,7 +160,7 @@ namespace peico
 | `prew` | before input widths are known | set `out_w[k]` if it follows from the parameters (sources, vector initial conditions) |
 | `setup` | once input widths are known | set `out_w`, `nx` (continuous states), `nd` (discrete states), `nw` (work memory), `feedthrough`; validate |
 | `init` | before t0 | initial values of `x`, `xd`, `w` |
-| `output` | every evaluation (discrete: only on sample hits) | write `y[k][j]` |
+| `output` | every evaluation (discrete: only on sample hits) | write `y[k][j]`; a block with a jump in time must give the value before the jump when `b->sim->major` is 0 and `t` is exactly the jump (see `step_out`) |
 | `deriv` | continuous blocks | write `dx[j]` from `x`, `u` |
 | `update` | discrete blocks, on hits after all outputs | update `xd` |
 | `nextbreak` | optional | next time with a discontinuity (the variable step solver stops there) |

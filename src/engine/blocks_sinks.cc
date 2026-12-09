@@ -10,18 +10,25 @@
 namespace peico
 {
   /* ---- To Workspace / To Plot: ip = [decimation] -------------------- */
-  /* The engine records the input at every major step (see Sim::record);
-     the host decides what to do with the data (variable or figure).   */
+  /* The engine records the inputs at every major step (see Sim::record);
+     the host decides what to do with the data (variable or figure).
+     To Plot may have several inputs: they are recorded side by side.  */
   static int rec_setup (Block *b)
   {
     if (b->nin != 1)
       return blk_fail (b, "needs exactly one input");
     return 0;
   }
+  static int plot_setup (Block *b)
+  {
+    if (b->nin < 1)
+      return blk_fail (b, "needs at least one input");
+    return 0;
+  }
   extern const Kernel K_toworkspace =
     { "toworkspace", 0, rec_setup, 0, 0, 0, 0, 0, KF_RECORD };
   extern const Kernel K_toplot =
-    { "toplot", 0, rec_setup, 0, 0, 0, 0, 0, KF_RECORD };
+    { "toplot", 0, plot_setup, 0, 0, 0, 0, 0, KF_RECORD };
 
   /* ---- Terminator: accepts a signal and does nothing ---------------- */
   extern const Kernel K_terminator =

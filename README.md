@@ -61,6 +61,7 @@ State observer and controller (`peico_example ("observer")`):
 peico                       % open the editor
 peico_example ("pid")       % PID control example
 peico_example ("observer")  % state feedback with a Luenberger observer
+peico_example ("discrete")  % digital PID control (discrete solver)
 ```
 
 In the editor: double click a block in the library list to add it, drag from

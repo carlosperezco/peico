@@ -49,7 +49,7 @@ function [m, changed] = gui_param_dialog (m, i)
       m = peico_model_set (m, blk.id, args{:});
     endif
   catch err
-    errordlg (err.message, peico_tr ("err_title"));
+    gui_msg ("error", err.message, peico_tr ("err_title"));
     m = old;
     return;
   end_try_catch
@@ -62,7 +62,7 @@ function [m, changed] = gui_param_dialog (m, i)
   try
     peico_compile (t);
   catch err
-    errordlg (err.message, peico_tr ("err_title"));
+    gui_msg ("error", err.message, peico_tr ("err_title"));
   end_try_catch
 
 endfunction

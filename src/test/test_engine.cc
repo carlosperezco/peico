@@ -364,6 +364,53 @@ int main ()
     check (! r && S.blocks[4].rec.n == 10001, "decimation keeps 1 of 100");
   }
 
+  /* discontinuous sources at the end of a solver step: the stages of the
+     step that ends at the edge must use the left limit, so the integral
+     of a step or a pulse is exact for every solver                      */
+  {
+    const int sv[] = { SOLVER_EULER, SOLVER_HEUN, SOLVER_RK4, SOLVER_RK23,
+                       SOLVER_DOPRI45 };
+    const char *nm[] = { "euler", "heun", "rk4", "rk23", "dopri45" };
+    for (int k = 0; k < 5; k++)
+      {
+        Sim S; S.create (4);
+        double st[] = { 1, 0, 1 };             /* step at t = 1       */
+        blk (S, 0, "step", "Step", 0, 1, st, 3);
+        double pu[] = { 1, 1, 50, 0 };         /* 1 s period, 50 %    */
+        blk (S, 1, "pulse", "Pulse", 0, 1, pu, 4);
+        double ig[] = { -1e300, 1e300, 0 };
+        blk (S, 2, "integrator", "I1", 1, 1, ig, 3);
+        blk (S, 3, "integrator", "I2", 1, 1, ig, 3);
+        S.connect (0, 0, 2, 0); S.connect (1, 0, 3, 0);
+        Options o; o.solver = sv[k]; o.tstop = 3; o.h = 0.1;
+        o.rtol = 1e-6; o.atol = 1e-8; o.hmax = 0.1;
+        int r = S.compile () || S.run (o);
+        if (r) printf ("%s\n", S.err);
+        double x1 = S.blocks[2].x[0], x2 = S.blocks[3].x[0];
+        char msg[128];
+        snprintf (msg, sizeof msg, "%s: integral of step and pulse at edges", nm[k]);
+        check (! r && fabs (x1 - 2) < 1e-12 && fabs (x2 - 1.5) < 1e-12, msg,
+               fabs (x1 - 2) > fabs (x2 - 1.5) ? x1 : x2,
+               fabs (x1 - 2) > fabs (x2 - 1.5) ? 2 : 1.5);
+      }
+  }
+
+  /* To Plot with several inputs records them side by side */
+  {
+    Sim S; S.create (3);
+    double c1[] = { 1 }, c2[] = { 2, 3 };
+    blk (S, 0, "const", "A", 0, 1, c1, 1);
+    blk (S, 1, "const", "B", 0, 1, c2, 2);
+    blk (S, 2, "toplot", "P", 2, 0, 0, 0);
+    S.connect (0, 0, 2, 0); S.connect (1, 0, 2, 1);
+    Options o; o.solver = SOLVER_DISCRETE; o.tstop = 1; o.h = 0.5;
+    int r = S.compile () || S.run (o);
+    if (r) printf ("%s\n", S.err);
+    Recorder &R = S.blocks[2].rec;
+    check (! r && R.w == 3 && R.n >= 2 && R.y[0] == 1 && R.y[1] == 2
+           && R.y[2] == 3, "To Plot with two inputs (widths 1 and 2)");
+  }
+
   printf ("\n%d passed, %d failed\n", npass, nfail);
   return nfail ? 1 : 0;
 }

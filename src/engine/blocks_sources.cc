@@ -21,11 +21,19 @@ namespace peico
   extern const Kernel K_const =
     { "const", const_prew, 0, 0, const_out, 0, 0, 0, KF_NONE };
 
+  /* tolerance used to decide that a time lies on a discontinuity */
+  static inline double ttol (double t) { return 1e-9 * (fabs (t) + 1); }
+
   /* ---- Step: rp = [tstep, before, after] --------------------------- */
+  /* Major step: right limit (the new value from tstep on).  Minor step
+     exactly at tstep: left limit, because the solver is integrating the
+     interval that ends at tstep.                                       */
   static void one_prew (Block *b) { b->out_w[0] = 1; }
   static void step_out (Block *b, double t)
   {
-    b->y[0][0] = t < b->rp[0] ? b->rp[1] : b->rp[2];
+    double ts = b->rp[0], e = ttol (ts);
+    int after = b->sim->major ? (t >= ts - e) : (t > ts + e);
+    b->y[0][0] = after ? b->rp[2] : b->rp[1];
   }
   static double step_break (Block *b, double t)
   {
@@ -59,16 +67,33 @@ namespace peico
   static void pulse_out (Block *b, double t)
   {
     double A = b->rp[0], P = b->rp[1], D = b->rp[2] / 100.0, d = b->rp[3];
-    if (t < d || P <= 0)
+    double e = ttol (t);
+    int major = b->sim->major;
+    /* before the delay; at t = d a minor step takes the left limit (0) */
+    if (P <= 0 || (major ? t < d - e : t <= d + e))
       {
         b->y[0][0] = 0;
         return;
       }
     double ph = fmod (t - d, P);
-    /* guard against rounding exactly at an edge */
-    if (P - ph < 1e-12 * P)
+    if (ph < 0)
       ph = 0;
-    b->y[0][0] = ph < D * P ? A : 0;
+    int on;
+    if (major)
+      {
+        /* on an edge: value that starts there */
+        if (P - ph < e)
+          ph = 0;
+        on = ph < D * P - e;
+      }
+    else
+      {
+        /* on an edge: value of the interval that ends there */
+        if (ph < e)
+          ph = P;
+        on = ph <= D * P + e;
+      }
+    b->y[0][0] = on ? A : 0;
   }
   static double pulse_break (Block *b, double t)
   {

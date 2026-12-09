@@ -126,6 +126,7 @@ estado).
 >> peico                       % editor vacío
 >> peico_example ("pid")       % ejemplo PID
 >> peico_example ("observer")  % estimador de estado y controlador
+>> peico_example ("discrete")  % control digital (solver discreto)
 ```
 
 * Agregar un bloque: doble clic en la lista de la izquierda.

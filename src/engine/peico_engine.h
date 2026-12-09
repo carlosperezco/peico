@@ -43,7 +43,11 @@ namespace peico
   /* Initial values of x, xd and w (memory is already zeroed).           */
   typedef void   (*InitFn)   (Block *b);
   /* y = g(t, x, xd, u).  Discrete blocks are only called on sample hits;
-     between hits their outputs are held.                               */
+     between hits their outputs are held.  b->sim->major is 1 at a major
+     time step and 0 inside a solver step (Runge-Kutta stages).  A block
+     with a time discontinuity must return its left limit in a minor step
+     taken exactly at the discontinuity: the solver is then integrating
+     the interval that ends there.                                      */
   typedef void   (*OutputFn) (Block *b, double t);
   /* dx = f(t, x, u)                                                    */
   typedef void   (*DerivFn)  (Block *b, double t);
@@ -179,6 +183,7 @@ namespace peico
     double *X, *DX;               /* state seen by blocks / derivative*/
     int    has_discrete;
     double tnow;
+    int    major;                 /* 1: major time step, 0: solver stage */
     int    failed;
     char   err[1024];
 

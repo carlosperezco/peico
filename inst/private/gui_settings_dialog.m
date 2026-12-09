@@ -32,7 +32,7 @@ function [m, changed] = gui_settings_dialog (m)
   endif
   num = str2double (res);
   if (any (isnan (num)) || num(1) <= 0 || any (num(2:end) < 0))
-    errordlg (peico_tr ("err_value"), peico_tr ("err_title"));
+    gui_msg ("error", peico_tr ("err_value"), peico_tr ("err_title"));
     return;
   endif
   S.solver = codes{sel};

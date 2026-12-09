@@ -3,13 +3,13 @@
 Marca cada casilla (`[x]`) cuando la prueba salga bien. Si algo falla, anota
 qué hiciste, qué esperabas y el mensaje completo de error.
 
-Versión de Octave probada: ________    Sistema: ________    Fecha: ________
+Versión de Octave probada: 8.4.0    Sistema: Windows    Fecha: 2026-12-09
 
 ## Fase 1 – Pruebas automáticas (copia de desarrollo)
 
-- [ ] Reiniciar Octave.
-- [ ] `run ("D:/ProyectosSW/DynamicsSim/tools/peico_dev_setup.m")` compila sin errores.
-- [ ] `run ("D:/ProyectosSW/DynamicsSim/tools/peico_run_tests.m")` termina con `all tests passed`.
+- [x] Reiniciar Octave.
+- [x] `run ("D:/ProyectosSW/DynamicsSim/tools/peico_dev_setup.m")` compila sin errores.
+- [x] `run ("D:/ProyectosSW/DynamicsSim/tools/peico_run_tests.m")` termina con `all tests passed`.
 
 ## Fase 2 – Instalación como usuario
 
@@ -58,6 +58,8 @@ Verificación y simulación
 - [ ] Sumar un vector de 2 y uno de 3: error de dimensiones.
 - [ ] Una entrada sin conectar: error que nombra el bloque.
 - [ ] F5 ejecuta; To Plot abre una figura; To Workspace crea la variable.
+- [x] To Plot con 2 entradas, `labels` y `ylabel`: una figura, leyenda con esos nombres.
+- [x] To Plot con señal discreta y `style` en `auto`: se dibuja en escalera.
 - [ ] Simulación > Configuración: probar rk45, rk23, rk4, heun, euler.
 - [ ] Solver `discrete` en un modelo solo con bloques discretos.
 - [ ] Un bloque discreto con Ts que no es múltiplo del paso fijo: error claro.
@@ -70,18 +72,29 @@ Bloques
 - [ ] Ruido gaussiano: misma semilla da la misma señal.
 
 Ejemplos
-- [ ] `peico_example ("pid")`: F5 muestra la respuesta; existen `y_pid` y `u_pid`.
-- [ ] `peico_example ("observer")`: F5 muestra estados reales y estimados que convergen.
+- [x] `peico_example ("pid")`: F5 muestra la respuesta; existen `y_pid` y `u_pid`.
+- [x] `peico_example ("observer")`: F5 muestra estados reales y estimados que convergen.
+- [x] `peico_example ("discrete")`: F5 muestra escaleras; existen `y_dig` y `u_dig`.
 
 ## Fase 4 – Validación numérica
 
-- [ ] `pkg install -forge control` (una sola vez).
-- [ ] `run ("D:/ProyectosSW/DynamicsSim/tools/peico_validate.m")`: todas las comprobaciones en PASS.
+- [x] `pkg install -forge control` (una sola vez).
+- [x] `run ("D:/ProyectosSW/DynamicsSim/tools/peico_validate.m")`: todas las comprobaciones en PASS.
+
+  Resultado 2026-12-09 (Octave 8.4.0, Windows): 7 de 7, errores máximos
+  entre 2e-16 y 3e-12 (paso fijo) y 6e-10 (rk45, rtol 1e-10).
+  La primera corrida encontró un error real: Step y Pulse entregaban el
+  valor posterior al salto en la última etapa del paso que termina en el
+  salto (error h·Δu/6 con RK4). Corregido en el motor (límite por la
+  izquierda en etapas intermedias) y cubierto por una prueba nueva en
+  `src/test/test_engine.cc`. Los casos con entradas discontinuas se
+  comparan con `c2d(..., "zoh")` en vez de `lsim`, que interpola la
+  entrada linealmente.
 - [ ] Revisar a mano al menos una gráfica contra el resultado esperado.
 
 ## Fase 5 – Otras versiones y sistemas
 
-- [ ] Repositorio en GitHub con `push`; pestaña Actions en verde (motor + Octave 7, 8 y 9).
+- [x] Repositorio en GitHub con `push`; pestaña Actions en verde (motor + Octave 7.1, 8.4, 9.4 y 11.3).
 - [ ] Opcional: probar con Octave 7.x en Windows, o subir `Depends` en `DESCRIPTION` a la versión mínima probada.
 
 ## Antes de crear el release

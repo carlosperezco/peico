@@ -28,7 +28,8 @@
 ## @item run: @key{F5}; check dimensions and algebraic loops: @key{F6}.
 ## @end itemize
 ##
-## Examples: @code{peico_example ("pid")}, @code{peico_example ("observer")}.
+## Examples: @code{peico_example ("pid")}, @code{peico_example ("observer")},
+## @code{peico_example ("discrete")}.
 ##
 ## Peico is a project of DonatellaTech (@url{https://donatellatech.com}),
 ## released under the MIT license.
@@ -177,6 +178,7 @@ function build_menus (fig)
   ex = gui_menu (f, peico_tr ("menu_examples"));
   gui_menu (ex, peico_tr ("ex_pid"),      @(h, e) cmd_example (fig, "pid"));
   gui_menu (ex, peico_tr ("ex_observer"), @(h, e) cmd_example (fig, "observer"));
+  gui_menu (ex, peico_tr ("ex_discrete"), @(h, e) cmd_example (fig, "discrete"));
   gui_menu (f, peico_tr ("menu_export"), @(h, e) cmd_export (fig));
   gui_menu (f, peico_tr ("menu_close"),  @(h, e) on_close (fig));
 
@@ -203,10 +205,10 @@ function build_menus (fig)
   gui_menu (l, "Italiano", @(h, e) cmd_lang (fig, "it"));
 
   hm = gui_menu (fig, peico_tr ("menu_help"));
-  gui_menu (hm, peico_tr ("menu_guide"),  @(h, e) msgbox (peico_tr ("guide_text"), "Peico"));
+  gui_menu (hm, peico_tr ("menu_guide"),  @(h, e) gui_msg ("info", peico_tr ("guide_text"), "Peico"));
   gui_menu (hm, peico_tr ("menu_addlib"), @(h, e) cmd_doc ());
   gui_menu (hm, peico_tr ("menu_about"),
-            @(h, e) msgbox (peico_tr ("about_text", version_string ()), "Peico"));
+            @(h, e) gui_msg ("info", peico_tr ("about_text", version_string ()), "Peico"));
 
 endfunction
 
@@ -669,7 +671,7 @@ function cmd_rename (fig)
   try
     G.model = peico_model_set (G.model, G.sel, "name", r{1});
   catch err
-    errordlg (err.message, peico_tr ("err_title"));
+    gui_msg ("error", err.message, peico_tr ("err_title"));
     return;
   end_try_catch
   G = changed (G);
@@ -766,7 +768,7 @@ function report_error (fig, err)
       setappdata (fig, "peico", G);
     endif
   endif
-  errordlg (msg, peico_tr ("err_title"));
+  gui_msg ("error", msg, peico_tr ("err_title"));
 endfunction
 
 function cmd_zoom (fig, f)
@@ -814,7 +816,7 @@ function ok = cmd_save (fig, ask)
     G.model.name = nm;
     file = peico_save (G.model, file);
   catch err
-    errordlg (err.message, peico_tr ("err_title"));
+    gui_msg ("error", err.message, peico_tr ("err_title"));
     return;
   end_try_catch
   G.file = file;
@@ -835,7 +837,7 @@ function cmd_open (fig)
   try
     m = peico_load (file);
   catch err
-    errordlg (err.message, peico_tr ("err_title"));
+    gui_msg ("error", err.message, peico_tr ("err_title"));
     return;
   end_try_catch
   open_model (fig, m, file);
@@ -891,19 +893,27 @@ function cmd_doc ()
   if (! exist (f, "file"))
     f = fullfile (fileparts (d), "doc", "ADDING_BLOCKS.md");
   endif
-  txt = {"A library is a file peico_lib_<name>.m on the Octave path that", ...
-         "returns a struct with fields id, label, order, color and blocks.", ...
-         "Each block is created with peico_block_def (type, ...) and maps", ...
-         "its parameters to an existing C++ kernel, or to a new kernel", ...
-         "written in src/engine and registered in peico_registry.cc.", ...
-         "", ...
-         f};
-  msgbox (txt, peico_tr ("menu_addlib"));
+  url = "https://github.com/carlosperezco/peico/blob/main/doc/ADDING_BLOCKS.md";
+  web_b = peico_tr ("btn_browser");
+  ed_b = peico_tr ("btn_editor");
+  close_b = peico_tr ("btn_close");
+  msg = peico_tr ("addlib_text", f);
   if (exist (f, "file"))
-    try
-      edit (f);
-    end_try_catch
+    a = questdlg (msg, peico_tr ("menu_addlib"), web_b, ed_b, close_b, web_b);
+  else
+    a = questdlg (msg, peico_tr ("menu_addlib"), web_b, close_b, web_b);
   endif
+  try
+    if (strcmp (a, web_b))
+      web (url, "-browser");
+    elseif (strcmp (a, ed_b))
+      ## the guide opens in the Octave editor, in the main Octave window;
+      ## the Peico window stays open behind it
+      edit (f);
+    endif
+  catch err
+    gui_msg ("error", err.message, peico_tr ("err_title"));
+  end_try_catch
 endfunction
 
 function on_close (fig)

@@ -22,6 +22,22 @@ function ok = pv_report (name, err, tol)
   printf ("  %s  %-52s max error %.3e (tol %.0e)\n", st, name, err, tol);
 endfunction
 
+## Exact response to an input that is constant between the samples of a
+## uniform grid t (x(0) = 0).  lsim is not used for these cases because it
+## interpolates the input linearly between samples (first order hold), so
+## a jump in the input becomes a ramp over one interval.
+function y = pv_lsim_zoh (sys, U, t)
+  dt = t(2) - t(1);
+  [Ad, Bd, Cd, Dd] = ssdata (c2d (ss (sys), dt, "zoh"));
+  x = zeros (rows (Ad), 1);
+  y = zeros (numel (t), rows (Cd));
+  for k = 1:numel (t)
+    uk = U(k,:).';
+    y(k,:) = (Cd * x + Dd * uk).';
+    x = Ad * x + Bd * uk;
+  endfor
+endfunction
+
 function m = pv_add (m, varargin)
   m = peico_model_add (m, varargin{:});
 endfunction
@@ -82,8 +98,8 @@ o = peico_sim (m, "tstop", 8, "solver", "rk4", "h", h, opt{:});
 t = o.y.time;
 k = round (t / h);
 U = [ones(size (t)), 2 * (k >= round (1 / h))];
-yc = lsim (ss (A, B, C, D), U, t);
-res(end+1) = pv_report ("state space 2x2 with D, two inputs, rk4 vs lsim",
+yc = pv_lsim_zoh (ss (A, B, C, D), U, t);
+res(end+1) = pv_report ("state space 2x2 with D, two inputs, rk4 vs c2d",
                      max (abs (o.y.data(:) - yc(:))), 1e-8);
 
 ## 4. discrete transfer function from c2d (zoh) vs exact samples ------------
@@ -114,8 +130,8 @@ o = peico_sim (m, "tstop", 6, "solver", "rk4", "h", h, opt{:});
 t = o.y.time;
 kh = floor (round (t / h) / round (0.1 / h));   # index of the last sample
 uh = sin (2 * kh * 0.1);
-yc = lsim (tf (1, [0.5 1]), uh, t);
-res(end+1) = pv_report ("hybrid ZOH(0.1) sine into 1/(0.5s+1), rk4 vs lsim",
+yc = pv_lsim_zoh (tf (1, [0.5 1]), uh, t);
+res(end+1) = pv_report ("hybrid ZOH(0.1) sine into 1/(0.5s+1), rk4 vs c2d",
                      max (abs (o.y.data - yc)), 1e-8);
 
 ## 6. PID loop (no saturation) vs feedback() --------------------------------

@@ -66,6 +66,10 @@ and the settings. With `mode = "check"` the engine stops after the analysis.
 
 ## Hybrid semantics
 
+* Inside a solver step (Runge-Kutta stages, `Sim::major == 0`) a source
+  with a jump in time returns the value before the jump when a stage falls
+  exactly on it: that stage belongs to the interval that ends at the jump.
+  The jump takes effect at the next major step.
 * Discrete blocks (`Ts > 0`) compute their output only on sample hits and
   hold it until the next hit (zero-order hold). Their states are updated
   after all outputs of the hit.

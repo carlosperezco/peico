@@ -62,6 +62,7 @@ function out = peico_sim (m, varargin)
   elapsed = toc (t0);
 
   out = struct ();
+  rate = [];
   for i = 1:numel (C.post)
     p = C.post{i};
     if (isempty (p) || isempty (R.rec{i}))
@@ -81,7 +82,59 @@ function out = peico_sim (m, varargin)
           ttl = C.name{i};
         endif
         if (opt.plot)
-          draw (ttl, C.name{i}, rec);
+          style = "auto";
+          if (isfield (p, "style"))
+            style = p.style;
+          endif
+          if (isempty (rate))
+            rate = signal_rates (C);
+          endif
+          ## one entry per input: columns, style and default legend names
+          L = C.links(C.links(:,3) == i, :);
+          [~, o] = sort (L(:,4));
+          L = L(o,:);
+          col = 0;
+          ins = struct ("cols", {}, "style", {}, "names", {});
+          for k = 1:rows (L)
+            src = L(k,1);
+            w = R.widths{src}(L(k,2));
+            st = style;
+            if (strcmp (st, "auto"))
+              if (any (rate(src) == "dk"))
+                st = "stairs";
+              else
+                st = "line";
+              endif
+            endif
+            nm = C.name{src};
+            if (C.nout(src) > 1)
+              nm = sprintf ("%s:%d", nm, L(k,2));
+            endif
+            if (w > 1)
+              nms = arrayfun (@(j) sprintf ("%s(%d)", nm, j), 1:w,
+                              "uniformoutput", false);
+            else
+              nms = {nm};
+            endif
+            ins(k) = struct ("cols", col + (1:w), "style", st, "names", {nms});
+            col += w;
+          endfor
+          labels = {};
+          if (isfield (p, "labels"))
+            labels = p.labels;
+          endif
+          if (isempty (labels))
+            labels = [ins.names];
+          elseif (numel (labels) != col)
+            warning ("peico: To Plot '%s': %d labels for %d signals; using block names",
+                     C.name{i}, numel (labels), col);
+            labels = [ins.names];
+          endif
+          ylab = "";
+          if (isfield (p, "ylabel"))
+            ylab = p.ylabel;
+          endif
+          draw (ttl, C.name{i}, rec, ins, labels, ylab);
         endif
         out.(valid_name (C.name{i})) = val;
     endswitch
@@ -93,7 +146,47 @@ function out = peico_sim (m, varargin)
 
 endfunction
 
-function draw (ttl, blockname, rec)
+## Rate of the signal leaving each block: "d" discrete (changes only at
+## sample hits), "k" piecewise constant source (Constant, Step, Pulse),
+## "c" continuous.  A block without memory (gain, sum, mux, ...) is
+## discrete when its inputs are discrete or piecewise constant and at
+## least one is discrete.  Signals "d" and "k" are drawn as stairs.
+function r = signal_rates (C)
+  nb = numel (C.kernel);
+  memoryless = {"gain", "sum", "product", "mathfcn", "saturation", ...
+                "deadzone", "mux", "demux", "selector", "switch", ...
+                "relational", "minmax"};
+  r = repmat ("u", 1, nb);
+  for i = 1:nb
+    if (C.Ts(i) > 0)
+      r(i) = "d";
+    elseif (any (strcmp (C.kernel{i}, {"const", "step", "pulse"})))
+      r(i) = "k";
+    elseif (! any (strcmp (C.kernel{i}, memoryless)))
+      r(i) = "c";
+    endif
+  endfor
+  changed = true;
+  while (changed)
+    changed = false;
+    for i = find (r == "u")
+      ri = r(C.links(C.links(:,3) == i, 1));
+      if (any (ri == "c"))
+        r(i) = "c";
+      elseif (isempty (ri) || all (ri == "k"))
+        r(i) = "k";
+      elseif (all (ri == "d" | ri == "k"))
+        r(i) = "d";
+      else
+        continue;          # some input still unknown
+      endif
+      changed = true;
+    endfor
+  endwhile
+  r(r == "u") = "c";       # loops made only of memoryless blocks
+endfunction
+
+function draw (ttl, blockname, rec, ins, labels, ylab)
   tag = ["peico_plot:" blockname];
   f = findobj ("type", "figure", "tag", tag);
   if (isempty (f))
@@ -104,14 +197,34 @@ function draw (ttl, blockname, rec)
     clf (f);
     set (f, "name", ttl);
   endif
-  plot (rec.time, rec.data, "linewidth", 1.2);
-  grid on;
-  xlabel ("t [s]");
-  title (ttl, "interpreter", "none");
-  w = columns (rec.data);
-  if (w > 1)
-    legend (arrayfun (@(k) sprintf ("u(%d)", k), 1:w, "uniformoutput", false),
-            "location", "best");
+  ax = gca ();
+  hold (ax, "on");
+  h = [];
+  for k = 1:numel (ins)
+    d = rec.data(:, ins(k).cols);
+    switch (ins(k).style)
+      case "stairs"
+        hk = stairs (ax, rec.time, d, "linewidth", 1.2);
+      case "stem"
+        hk = stem (ax, rec.time, d, "filled");
+      otherwise
+        hk = plot (ax, rec.time, d, "linewidth", 1.2);
+    endswitch
+    h = [h; hk(:)];
+  endfor
+  hold (ax, "off");
+  grid (ax, "on");
+  box (ax, "on");
+  xlabel (ax, "t [s]");
+  if (! isempty (ylab))
+    ylabel (ax, ylab, "interpreter", "none");
+  endif
+  title (ax, ttl, "interpreter", "none");
+  if (numel (h) > 1)
+    hl = legend (ax, h, labels, "location", "best");
+    try
+      set (hl, "interpreter", "none");
+    end_try_catch
   endif
 endfunction
 
@@ -155,3 +268,11 @@ endfunction
 %! x = out.x_obs.data(end,:);
 %! assert (abs (x(1) - 1) < 0.02);
 %! assert (abs (x(1) - x(3)) < 0.02);
+
+%!test
+%! out = peico_sim (peico_example ("discrete"), "plot", false, "workspace", false);
+%! assert (abs (out.y_dig.data(end) - 1) < 0.02);
+%! assert (max (abs (out.u_dig.data)) <= 3 + 1e-9);
+%! assert (columns (out.Response.data), 2);
+%! ## samples only at the sample times (0.2 s) and the step times
+%! assert (all (abs (out.y_dig.time / 0.2 - round (out.y_dig.time / 0.2)) < 1e-9));

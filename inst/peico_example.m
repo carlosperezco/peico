@@ -17,6 +17,12 @@
 ## system.  The measurement has Gaussian noise (a discrete block), so the
 ## model is hybrid.  Gains are computed by pole placement in the model
 ## variables (@code{peico_acker}).  Plots the true and estimated states.
+## @item "discrete"
+## Digital control loop simulated with the @code{discrete} solver: the
+## plant @code{1/(s+1)^2} discretized with a zero-order hold (sample time
+## 0.2 s), a discrete PID with output limits and anti-windup, a reference
+## step and a load disturbance.  Discrete signals are drawn as stairs.
+## Saves @code{y_dig} and @code{u_dig} in the workspace.
 ## @end table
 ##
 ## Without output argument the model is opened in the editor.  The source
@@ -35,8 +41,10 @@ function out = peico_example (name)
       m = example_pid ();
     case {"observer", "state", "statespace"}
       m = example_observer ();
+    case {"discrete", "digital"}
+      m = example_discrete ();
     otherwise
-      error ("peico_example: unknown example '%s' (use 'pid' or 'observer')",
+      error ("peico_example: unknown example '%s' (use 'pid', 'observer' or 'discrete')",
              name);
   endswitch
 
@@ -71,9 +79,9 @@ function m = example_pid ()
                        "time", "15", "final", "-0.5");
   m = peico_model_add (m, "TransferFcn", [470 92], "name", "Plant",
                        "num", "plant_num", "den", "plant_den");
-  m = peico_model_add (m, "Mux", [620 75], "name", "Mux", "inputs", "2");
-  m = peico_model_add (m, "ToPlot", [700 85], "name", "Response",
-                       "title", "Reference (1) and output (2)");
+  m = peico_model_add (m, "ToPlot", [640 60], "name", "Response",
+                       "title", "Reference and output", "inputs", "2",
+                       "labels", "reference, output", "ylabel", "y");
   m = peico_model_add (m, "ToWorkspace", [620 200], "name", "SaveY",
                        "variable", "y_pid");
   m = peico_model_add (m, "ToWorkspace", [370 290], "name", "SaveU",
@@ -85,9 +93,8 @@ function m = example_pid ()
   m = peico_model_connect (m, "Disturbance", 1, "PlantInput", 2);
   m = peico_model_connect (m, "PlantInput", 1, "Plant", 1);
   m = peico_model_connect (m, "Plant", 1, "Error", 2);
-  m = peico_model_connect (m, "Reference", 1, "Mux", 1);
-  m = peico_model_connect (m, "Plant", 1, "Mux", 2);
-  m = peico_model_connect (m, "Mux", 1, "Response", 1);
+  m = peico_model_connect (m, "Reference", 1, "Response", 1);
+  m = peico_model_connect (m, "Plant", 1, "Response", 2);
   m = peico_model_connect (m, "Plant", 1, "SaveY", 1);
   m = peico_model_connect (m, "PID", 1, "SaveU", 1);
 
@@ -123,8 +130,9 @@ function m = example_observer ()
   m = peico_model_add (m, "StateFeedback", [180 240], "name", "Feedback",
                        "K", "K");
   m = peico_model_add (m, "Mux", [600 200], "name", "Mux", "inputs", "2");
-  m = peico_model_add (m, "ToPlot", [690 210], "name", "States",
-                       "title", "x1, x2 (true) and x1, x2 (estimated)");
+  m = peico_model_add (m, "ToPlot", [690 190], "name", "States",
+                       "title", "True and estimated states", "inputs", "2",
+                       "labels", "x1, x2, x1 estimated, x2 estimated");
   m = peico_model_add (m, "ToWorkspace", [690 300], "name", "SaveStates",
                        "variable", "x_obs");
 
@@ -140,7 +148,58 @@ function m = example_observer ()
   m = peico_model_connect (m, "Observer", 1, "Feedback", 1);
   m = peico_model_connect (m, "Plant", 1, "Mux", 1);
   m = peico_model_connect (m, "Observer", 1, "Mux", 2);
-  m = peico_model_connect (m, "Mux", 1, "States", 1);
+  m = peico_model_connect (m, "Plant", 1, "States", 1);
+  m = peico_model_connect (m, "Observer", 1, "States", 2);
   m = peico_model_connect (m, "Mux", 1, "SaveStates", 1);
+
+endfunction
+
+function m = example_discrete ()
+
+  m = peico_model_new ("example_discrete");
+  m.settings.init = strjoin ({ ...
+    "% Digital PID control of 1/(s+1)^2 (edit and run again)", ...
+    "Ts = 0.2;                     % sample time [s]", ...
+    "Kp = 2; Ki = 1; Kd = 1; N = 5;  % N*Ts must be < 2", ...
+    "umax = 3;                     % actuator limit", ...
+    "% plant discretized with a zero-order hold (exact for 1/(s+1)^2)", ...
+    "a = exp (-Ts);", ...
+    "plant_num = [1-a-Ts*a, a^2-a+Ts*a];", ...
+    "plant_den = [1, -2*a, a^2];"}, "\n");
+  m.settings.tstop = 30;
+  m.settings.solver = "discrete";
+
+  m = peico_model_add (m, "Step", [30 95], "name", "Reference",
+                       "time", "1", "final", "1");
+  m = peico_model_add (m, "Sum", [150 95], "name", "Error", "signs", "+-");
+  m = peico_model_add (m, "DiscretePID", [240 95], "name", "PID",
+                       "Kp", "Kp", "Ki", "Ki", "Kd", "Kd", "N", "N",
+                       "umin", "-umax", "umax", "umax", "Kb", "1", "Ts", "Ts");
+  m = peico_model_add (m, "Sum", [370 95], "name", "PlantInput", "signs", "++");
+  m = peico_model_add (m, "Step", [250 200], "name", "Disturbance",
+                       "time", "15", "final", "-0.5");
+  m = peico_model_add (m, "DiscreteTF", [470 92], "name", "Plant",
+                       "num", "plant_num", "den", "plant_den", "Ts", "Ts");
+  m = peico_model_add (m, "ToPlot", [640 60], "name", "Response",
+                       "title", "Reference and output (discrete)", "inputs", "2",
+                       "labels", "reference, output", "ylabel", "y");
+  m = peico_model_add (m, "ToPlot", [500 290], "name", "Control",
+                       "title", "Control signal", "ylabel", "u");
+  m = peico_model_add (m, "ToWorkspace", [640 200], "name", "SaveY",
+                       "variable", "y_dig");
+  m = peico_model_add (m, "ToWorkspace", [370 290], "name", "SaveU",
+                       "variable", "u_dig");
+
+  m = peico_model_connect (m, "Reference", 1, "Error", 1);
+  m = peico_model_connect (m, "Error", 1, "PID", 1);
+  m = peico_model_connect (m, "PID", 1, "PlantInput", 1);
+  m = peico_model_connect (m, "Disturbance", 1, "PlantInput", 2);
+  m = peico_model_connect (m, "PlantInput", 1, "Plant", 1);
+  m = peico_model_connect (m, "Plant", 1, "Error", 2);
+  m = peico_model_connect (m, "Reference", 1, "Response", 1);
+  m = peico_model_connect (m, "Plant", 1, "Response", 2);
+  m = peico_model_connect (m, "PID", 1, "Control", 1);
+  m = peico_model_connect (m, "Plant", 1, "SaveY", 1);
+  m = peico_model_connect (m, "PID", 1, "SaveU", 1);
 
 endfunction

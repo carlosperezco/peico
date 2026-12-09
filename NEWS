@@ -1,3 +1,29 @@
+Summary of important user-visible changes for peico 0.1.1 (in development):
+-------------------------------------------------------------------
+
+ ** Engine: Step and Pulse now return the value before the jump in the
+    solver stages that fall exactly on it.  Before, the last stage of the
+    step that ends at the jump already used the new value (error h*du/6
+    with rk4, also in heun and rk45).  Found by the numerical validation.
+
+ ** To Plot: several inputs drawn in the same axes (parameter inputs),
+    legend entries (labels), label of the vertical axis (ylabel) and
+    style (auto, line, stairs, stem).  With auto, discrete and piecewise
+    constant signals are drawn as stairs.  Default legend entries are the
+    names of the source blocks.
+
+ ** New example: peico_example ("discrete"), a digital PID controlling
+    1/(s+1)^2 discretized with a zero-order hold.  The pid and observer
+    examples use plots with several inputs.
+
+ ** Dialogs show their text literally (no TeX: names with "_" are not
+    turned into subscripts) and wrap long lines.  The help "How to add
+    blocks and libraries" is translated and can open the guide in the
+    browser or in the Octave editor.
+
+ ** tools/peico_validate.m: compares Peico with the control package
+    (7 checks, all passing).
+
 Summary of important user-visible changes for peico 0.1.0:
 -------------------------------------------------------------------
 
