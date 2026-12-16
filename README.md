@@ -54,9 +54,15 @@ To work on the code without installing, run `tools/peico_dev_setup.m`
 
 ## Screenshots
 
-PID control example (`peico_example ("pid")`):
+PID control example (`peico_example ("pid")`), with the plot of the
+reference and the output:
 
 ![PID example](Screenshots/PID.png)
+
+Digital control with the discrete solver (`peico_example ("discrete")`);
+discrete signals are drawn as stairs:
+
+![Discrete example](Screenshots/Discrete.png)
 
 State observer and controller (`peico_example ("observer")`):
 
