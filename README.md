@@ -38,14 +38,14 @@ pkg load peico
 Or from the address of a release:
 
 ```octave
-pkg install "https://github.com/carlosperezco/peico/archive/refs/tags/0.1.0.tar.gz"
+pkg install "https://github.com/carlosperezco/peico/archive/refs/tags/0.1.1.tar.gz"
 ```
 
 From a local copy of this repository, build the archive and install it:
 
 ```octave
-run ("/path/to/peico/tools/peico_make_release.m")   % creates ../peico-0.1.0.tar.gz
-pkg install /path/to/peico-0.1.0.tar.gz
+run ("/path/to/peico/tools/peico_make_release.m")   % creates ../peico-0.1.1.tar.gz
+pkg install /path/to/peico-0.1.1.tar.gz
 pkg load peico
 ```
 

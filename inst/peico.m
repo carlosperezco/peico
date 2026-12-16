@@ -63,7 +63,7 @@ function varargout = peico (arg)
 endfunction
 
 function v = version_string ()
-  v = "0.1.0";
+  v = "0.1.1";
 endfunction
 
 ## =====================================================================

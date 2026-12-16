@@ -1,4 +1,4 @@
-Summary of important user-visible changes for peico 0.1.1 (in development):
+Summary of important user-visible changes for peico 0.1.1:
 -------------------------------------------------------------------
 
  ** Engine: Step and Pulse now return the value before the jump in the
