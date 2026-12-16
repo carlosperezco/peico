@@ -26,12 +26,19 @@ time domain.
 
 ## Install
 
-From a release (Octave 7.1 or later, with a C++ compiler: the Windows
-installer of Octave already includes one):
+Peico is in the [GNU Octave package index](https://gnu-octave.github.io/packages/peico/).
+It needs Octave 7.1 or later and a C++ compiler (the Windows installer of
+Octave already includes one):
+
+```octave
+pkg install -forge peico
+pkg load peico
+```
+
+Or from the address of a release:
 
 ```octave
 pkg install "https://github.com/carlosperezco/peico/archive/refs/tags/0.1.0.tar.gz"
-pkg load peico
 ```
 
 From a local copy of this repository, build the archive and install it:
